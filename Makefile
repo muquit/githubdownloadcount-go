@@ -15,7 +15,7 @@ CP= /bin/cp -v
 OS= $(shell go env GOOS)
 
 .PHONY: all build_all native linux mac windows pi pijessie vet test \
-        install release docs doc gen_usage check_github_token tidy vulncheck-install vulncheck clean help
+        install release mk_release_notes docs doc gen_usage check_github_token tidy vulncheck-install vulncheck clean help
 
 # cross compile for all platforms in platforms.txt; creates ./bin
 all: build_all
@@ -74,8 +74,12 @@ test: vet
 install:
 	$(CP) $(PROGNAME) $(BINDIR)
 
+# generate release_notes.md (read by go-xbuild-go -release) from ./bin
+mk_release_notes:
+	./scripts/mk_release_notes.sh
+
 # publish the release in ./bin to GitHub (build first with: make)
-release:
+release: mk_release_notes
 	@test -n "$(GITHUB_TOKEN)" || { echo "GITHUB_TOKEN is not set"; exit 1; }
 	go-xbuild-go --release \
 		-skip-brew \
@@ -127,6 +131,7 @@ help:
 	@echo " make test     - go vet, then go test"
 	@echo " make docs     - generate README.md and ChangeLog.md from docs/"
 	@echo " make install  - copy the binary to $(BINDIR)"
+	@echo " make mk_release_notes - write release_notes.md from ./bin"
 	@echo " make release  - publish ./bin to GitHub (needs GITHUB_TOKEN)"
 	@echo " make vulncheck-install - install/rebuild govulncheck"
 	@echo " make vulncheck         - run govulncheck"
