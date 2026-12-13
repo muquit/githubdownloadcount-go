@@ -2,7 +2,7 @@
 - [Introduction](#introduction)
 - [Latest Version v1.0.5](#latest-version-v105)
 - [Features](#features)
-- [Live Demo](#live-demo)
+- [Check download stats of any github project live](#check-download-stats-of-any-github-project-live)
 - [Installation](#installation)
   - [Download pre-built binaries](#download-pre-built-binaries)
   - [Build from source](#build-from-source)
@@ -63,7 +63,7 @@ The latest version is v1.0.5. Please look at [ChangeLog.md](ChangeLog.md) for de
 etc.
 
 
-# Live Demo
+# Check download stats of any github project live
 
 A copy of the static page is hosted on [GitHub Pages](https://pages.github.com/):
 [https://muquit.github.io/githubdownloadcount-go/](https://muquit.github.io/githubdownloadcount-go/)

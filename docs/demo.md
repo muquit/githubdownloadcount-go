@@ -1,4 +1,4 @@
-# Live Demo
+# Check download stats of any github project live
 
 A copy of the static page is hosted on @GITHUB_PAGES@:
 [https://muquit.github.io/githubdownloadcount-go/](https://muquit.github.io/githubdownloadcount-go/)

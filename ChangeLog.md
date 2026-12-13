@@ -10,7 +10,7 @@
 * Add `-serve`: web server that asks for a user and project.
 * Add `-static`: write a static page that can be hosted on gitHub Pages,
 locally loaded or served by any web server.
-* Live demo of the static page: [https://muquit.github.io/githubdownloadcount-go/](https://muquit.github.io/githubdownloadcount-go/)
+* Check download stats of any github project live: [https://muquit.github.io/githubdownloadcount-go/](https://muquit.github.io/githubdownloadcount-go/)
 
 (Dec-12-2026)
 
