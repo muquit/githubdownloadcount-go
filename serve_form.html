@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release downloads</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e;
+  --grid: #e6e5e1; --series-1: #2a78d6; --error: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --grid: #2e2e2c; --series-1: #3987e5; --error: #f2b8b5;
+  }
+}
+body { margin: 0; background: var(--surface-1); color: var(--text-primary);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 56px 20px; }
+h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
+p { margin: 0 0 18px; color: var(--text-secondary); }
+label { display: block; margin: 12px 0 4px; font-size: 13px; color: var(--text-secondary); }
+input { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; color: inherit;
+  background: var(--surface-1); border: 1px solid var(--grid); border-radius: 6px; }
+input:focus { outline: 2px solid var(--series-1); outline-offset: 0; }
+button { margin-top: 18px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer;
+  color: #fff; background: var(--series-1); border: 0; border-radius: 6px; }
+.err { margin: 0 0 14px; color: var(--error); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Release downloads</h1>
+  <p>Enter a GitHub user and project to see the download counts of its releases.</p>
+  {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
+  <form action="/plot" method="get">
+    <label for="user">User or organization</label>
+    <input id="user" name="user" value="{{.User}}" required maxlength="100" autofocus autocapitalize="none" spellcheck="false">
+    <label for="project">Project</label>
+    <input id="project" name="project" value="{{.Project}}" required maxlength="100" autocapitalize="none" spellcheck="false">
+    <button type="submit">Submit</button>
+  </form>
+</main>
+</body>
+</html>
