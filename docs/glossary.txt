@@ -1,0 +1,9 @@
+ME            `githubdownloadcount-go`
+GO            [go](https://go.dev/)
+GITHUB_PAGES  [GitHub Pages](https://pages.github.com/)
+GO_XBUILD     [go-xbuild](https://github.com/muquit/go-xbuild)
+GO_XBUILD_GO  [go-xbuild-go](https://github.com/muquit/go-xbuild-go)
+RELEASES      [releases](https://github.com/muquit/githubdownloadcount-go/releases)
+CLAUDE_CODE   [Claude Code](https://claude.com/claude-code)
+CHANGELOG     [ChangeLog.md](ChangeLog.md)
+EXAMPLES      [examples.md](examples.md)

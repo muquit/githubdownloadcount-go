@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release downloads</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; form-action 'self'; base-uri 'none'">
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e;
+  --text-muted: #7a7974; --grid: #e6e5e1; --series-1: #2a78d6; --link: #1a5fb4; --error: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86; --grid: #2e2e2c; --series-1: #3987e5; --link: #78b0f5; --error: #f2b8b5;
+  }
+}
+body { margin: 0; background: var(--surface-1); color: var(--text-primary);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+h1 a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+h1 a:hover, h1 a:focus { text-decoration-thickness: 2px; }
+h2 { font-size: 15px; margin: 36px 0 2px; font-weight: 600; }
+.stat { margin: 14px 0 0; }
+#intro { margin-bottom: 22px; }
+#intro .intro { color: var(--text-primary); }
+#foot { margin: 40px 0 0; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--text-muted); }
+#foot[hidden] { display: none; }
+#intro a { color: var(--link); }
+#intro[hidden] { display: none; }
+#err { margin: 12px 0 0; color: var(--error); }
+#err[hidden] { display: none; }
+#serveform { margin: 10px 0 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#serveform[hidden] { display: none; }
+#serveform input { padding: 5px 8px; font: inherit; color: inherit; background: var(--surface-1);
+  border: 1px solid var(--grid); border-radius: 6px; width: 150px; }
+#serveform button { padding: 5px 14px; font: inherit; font-weight: 600; cursor: pointer; color: #fff;
+  background: var(--series-1); border: 0; border-radius: 6px; }
+.statval { font-size: 32px; font-weight: 600; line-height: 1.1; }
+.statlbl { font-size: 13px; color: var(--text-secondary); }
+p.sub { margin: 0 0 10px; color: var(--text-secondary); font-size: 13px; }
+#gen a { color: var(--link); }
+p.note { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }
+.chart { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.tip { position: absolute; pointer-events: none; display: none; z-index: 5;
+  background: var(--surface-1); border: 1px solid var(--grid); border-radius: 6px;
+  padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); white-space: nowrap; }
+.tip strong { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.tip span { display: block; color: var(--text-secondary); }
+details { margin-top: 10px; color: var(--text-secondary); font-size: 12px; }
+summary { cursor: pointer; }
+table { border-collapse: collapse; margin-top: 6px; }
+th, td { text-align: right; padding: 2px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+.bar:hover, .bar:focus { opacity: .8; outline: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <div id="intro" hidden>
+    <p class="sub intro"><b>A static HTML file to show download count for a github project. Enter the username/org and the project name.</b><br>
+    Enter your username and project name below</p>
+  </div>
+  <p class="sub" id="gen"></p>
+  <form id="serveform" action="/plot" method="get" hidden>
+    <input name="user" required maxlength="100" placeholder="github user or org" aria-label="github user or organization" autocapitalize="none" spellcheck="false">
+    <span aria-hidden="true">/</span>
+    <input name="project" required maxlength="100" placeholder="repo" aria-label="Repo" autocapitalize="none" spellcheck="false">
+    <button type="submit">Submit</button>
+  </form>
+  <p id="err" role="alert" hidden></p>
+  <div id="content">
+  <div class="stat"><div class="statval" id="total"></div><div class="statlbl" id="totallbl"></div></div>
+
+  <div id="sec0">
+  <h2>Download rate/day, between checks</h2>
+  <p class="sub" id="histsub"></p>
+  <div class="chart" id="c0"></div>
+  <details id="d0"><summary>Table view</summary><div id="t0"></div></details>
+  </div>
+
+  <h2>Download rate/day, by release</h2>
+  <p class="sub">Lifetime average (total downloads / days since release). github keeps no history, so this is not a time series.</p>
+  <div class="chart" id="c1"></div>
+  <details><summary>Table view</summary><div id="t1"></div></details>
+  <p class="note">A new release's average is inflated by its launch burst. Automated downloads (CI, mirrors, scanners, package-manager validation) are counted too, so the numbers are not all people.</p>
+
+  <h2 id="h2b"></h2>
+  <p class="sub">Downloads by file, newest release.</p>
+  <div class="chart" id="c2"></div>
+  <details><summary>Table view</summary><div id="t2"></div></details>
+  </div>
+  <p id="foot" hidden>Project page: <a href="https://github.com/muquit/githubdownloadcount-go" target="_blank" rel="noopener noreferrer">https://github.com/muquit/githubdownloadcount-go</a></p>
+</main>
+<script>
+const BOOT = {"repo":"","static":true};
+const NS = "http://www.w3.org/2000/svg";
+const fmt = n => n.toLocaleString("en-US");
+
+function el(name, attrs, parent, text) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// axis maximum for 4 equal steps, each a round number (1, 2, 5 or 10 times a
+// power of ten; 2.5 too when the step is below 1)
+function niceMax(v) {
+  const need = v / 4;
+  const p = Math.pow(10, Math.floor(Math.log10(need)));
+  const mults = p < 1 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10];
+  for (const m of mults) if (m * p >= need) return 4 * m * p;
+  return 40 * p;
+}
+
+// a rate in downloads per day: always two decimals, with commas
+function rate(v) {
+  return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// axis tick: no trailing ".0"
+function tickLabel(v) {
+  return v >= 100 ? fmt(Math.round(v)) : String(Math.round(v * 100) / 100);
+}
+
+// horizontal ranked/ordered bars. rows: {label, value, tip:[strong, ...lines]}
+function hbar(host, rows, o) {
+  const W = 760, rowH = 28, barH = 18, top = 6, axisH = 24, right = 16;
+  const left = o.labelW, plotW = W - left - right;
+  const H = top + rows.length * rowH + axisH;
+  const max = niceMax(Math.max(...rows.map(r => r.value)) * 1.15 || 1);
+  const x = v => left + (v / max) * plotW;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria }, host);
+  const ticks = [0, 1, 2, 3, 4].map(i => (max / 4) * i);
+  for (const t of ticks) {
+    el("line", { x1: x(t), x2: x(t), y1: top, y2: H - axisH, stroke: "var(--grid)", "stroke-width": 1 }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle", fill: "var(--text-muted)" },
+       svg, o.tick(t));
+  }
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  host.appendChild(tip);
+  function showTip(r, ev, anchor) {
+    tip.replaceChildren();
+    const s = document.createElement("strong");
+    s.textContent = r.tip[0];
+    tip.appendChild(s);
+    for (const line of r.tip.slice(1)) {
+      const sp = document.createElement("span");
+      sp.textContent = line;
+      tip.appendChild(sp);
+    }
+    tip.style.display = "block";
+    const hb = host.getBoundingClientRect();
+    const px = ev ? ev.clientX - hb.left : anchor.x;
+    const py = ev ? ev.clientY - hb.top : anchor.y;
+    tip.style.left = Math.min(px + 14, hb.width - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(py - tip.offsetHeight - 10, 0) + "px";
+  }
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + (rowH - barH) / 2;
+    const w = Math.max(x(r.value) - left, 0);
+    el("text", { x: left - 8, y: y + barH / 2 + 4, "text-anchor": "end", fill: "var(--text-secondary)" }, svg, r.label);
+    if (w > 0) {
+      const rad = Math.min(4, w);
+      el("path", {
+        d: `M${left},${y} h${w - rad} a${rad},${rad} 0 0 1 ${rad},${rad} v${barH - 2 * rad} a${rad},${rad} 0 0 1 ${-rad},${rad} h${-(w - rad)} z`,
+        fill: "var(--series-1)"
+      }, svg);
+    }
+    el("text", { x: left + w + 6, y: y + barH / 2 + 4, fill: "var(--text-primary)" }, svg, o.val(r.value));
+    // hit area: the full row, taller than the mark
+    const hit = el("rect", { x: 0, y: top + i * rowH, width: W, height: rowH, fill: "transparent",
+      class: "bar", tabindex: 0, "aria-label": r.tip.join(", ") }, svg);
+    hit.addEventListener("pointermove", ev => showTip(r, ev));
+    hit.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+    hit.addEventListener("focus", () => showTip(r, null, { x: left + w * 0.5, y: y }));
+    hit.addEventListener("blur", () => { tip.style.display = "none"; });
+  });
+}
+
+
+// vertical columns. rows: {label, value, tip:[strong, ...lines]}
+function columns(host, rows, o) {
+  const W = 760, H = 250, left = 48, right = 12, top = 16, bottom = 30;
+  const plotW = W - left - right, plotH = H - top - bottom, base = top + plotH;
+  const max = niceMax(Math.max(...rows.map(r => r.value), 1) * 1.15);
+  const y = v => base - (v / max) * plotH;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria }, host);
+  for (let i = 0; i <= 4; i++) {
+    const t = (max / 4) * i;
+    el("line", { x1: left, x2: W - right, y1: y(t), y2: y(t), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+    el("text", { x: left - 8, y: y(t) + 4, "text-anchor": "end", fill: "var(--text-muted)" }, svg, o.tick(t));
+  }
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  host.appendChild(tip);
+  function showTip(r, ev, anchor) {
+    tip.replaceChildren();
+    const s = document.createElement("strong");
+    s.textContent = r.tip[0];
+    tip.appendChild(s);
+    for (const line of r.tip.slice(1)) {
+      const sp = document.createElement("span");
+      sp.textContent = line;
+      tip.appendChild(sp);
+    }
+    tip.style.display = "block";
+    const hb = host.getBoundingClientRect();
+    const px = ev ? ev.clientX - hb.left : anchor.x;
+    const py = ev ? ev.clientY - hb.top : anchor.y;
+    tip.style.left = Math.max(Math.min(px + 14, hb.width - tip.offsetWidth - 4), 0) + "px";
+    tip.style.top = Math.max(py - tip.offsetHeight - 10, 0) + "px";
+  }
+  const slot = plotW / rows.length, bw = Math.min(24, slot * 0.7);
+  const step = Math.ceil(rows.length / 10);
+  rows.forEach((r, i) => {
+    const x = left + slot * i + (slot - bw) / 2;
+    const h = (r.value / max) * plotH;
+    if (h > 0) {
+      const rad = Math.min(4, h, bw / 2);
+      el("path", {
+        d: `M${x},${base} L${x},${base - h + rad} A${rad},${rad} 0 0 1 ${x + rad},${base - h} L${x + bw - rad},${base - h} A${rad},${rad} 0 0 1 ${x + bw},${base - h + rad} L${x + bw},${base} Z`,
+        fill: "var(--series-1)"
+      }, svg);
+    }
+    if (i % step === 0 || i === rows.length - 1)
+      el("text", { x: x + bw / 2, y: H - 10, "text-anchor": "middle", fill: "var(--text-muted)" }, svg, r.label);
+    // label only the latest column
+    if (i === rows.length - 1)
+      el("text", { x: x + bw / 2, y: base - h - 6, "text-anchor": "middle", fill: "var(--text-primary)" }, svg, o.val(r.value));
+    const hit = el("rect", { x: left + slot * i, y: top, width: slot, height: plotH + bottom, fill: "transparent",
+      class: "bar", tabindex: 0, "aria-label": r.tip.join(", ") }, svg);
+    hit.addEventListener("pointermove", ev => showTip(r, ev));
+    hit.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+    hit.addEventListener("focus", () => showTip(r, null, { x: x + bw / 2, y: base - h }));
+    hit.addEventListener("blur", () => { tip.style.display = "none"; });
+  });
+}
+
+function table(host, head, rows) {
+  const t = document.createElement("table");
+  const tr = document.createElement("tr");
+  for (const h of head) { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); }
+  t.appendChild(tr);
+  for (const r of rows) {
+    const row = document.createElement("tr");
+    for (const c of r) { const td = document.createElement("td"); td.textContent = c; row.appendChild(td); }
+    t.appendChild(row);
+  }
+  host.appendChild(t);
+}
+
+function render(DATA) {
+{
+  // the project name links to its GitHub page
+  const parts = DATA.repo.split("/");
+  const a = document.createElement("a");
+  a.href = "https://github.com/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]);
+  a.textContent = DATA.repo;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  const t = document.getElementById("title");
+  t.textContent = "";
+  t.appendChild(a);
+  t.appendChild(document.createTextNode(" downloads"));
+}
+{
+  const g = document.getElementById("gen");
+  const url = "https://github.com/muquit/githubdownloadcount-go";
+  const l = document.createElement("a");
+  l.href = url;
+  l.textContent = url;
+  l.target = "_blank";
+  l.rel = "noopener noreferrer";
+  g.textContent = "Generated " + DATA.generated + " by ";
+  g.appendChild(l);
+}
+if (DATA.serve) {
+  const f = document.getElementById("serveform");
+  const parts = DATA.repo.split("/");
+  f.hidden = false;
+  f.elements["user"].value = parts[0];
+  f.elements["project"].value = parts[1];
+}
+{
+  let total = 0, files = 0;
+  for (const r of DATA.releases) for (const a of r.assets) { total += a.count; files++; }
+  document.getElementById("total").textContent = fmt(total);
+  document.getElementById("totallbl").textContent =
+    "total downloads, " + (DATA.releases.length === 1 ? "1 release" : "all " + DATA.releases.length + " releases") +
+    " (" + fmt(files) + (files === 1 ? " file)" : " files)");
+}
+
+
+// chart 0: rate between checks (from the history file). Not shown when
+// served: the server does not record checks, so it would only be stale.
+if (DATA.serve) document.getElementById("sec0").remove();
+else {
+const iv = DATA.intervals || [];
+if (iv.length === 0) {
+  document.getElementById("histsub").textContent =
+    "No history yet. Each run with -plot or -snapshot adds a point; this chart appears after the second run (at least 3 hours apart).";
+  document.getElementById("d0").style.display = "none";
+} else {
+  document.getElementById("histsub").textContent =
+    "Increase in total downloads between consecutive checks, per day. Newest on the right.";
+  columns(document.getElementById("c0"),
+    iv.map(x => ({ label: x.label, value: x.rate,
+      tip: [rate(x.rate) + " per day", x.when + " (" + x.hours + " h since the previous check)",
+            (x.delta >= 0 ? "+" : "") + fmt(x.delta) + " downloads"].concat(x.top) })),
+    { aria: "Download rate/day between checks", tick: tickLabel, val: rate });
+  table(document.getElementById("t0"), ["Check", "Hours since previous", "Change", "Per day"],
+    iv.map(x => [x.when, String(x.hours), (x.delta >= 0 ? "+" : "") + fmt(x.delta), rate(x.rate)]));
+}
+}
+
+// chart 1: per release
+const rel = DATA.releases.map(r => {
+  const total = r.assets.reduce((s, a) => s + a.count, 0);
+  const perDay = total / Math.max(r.days, 1);
+  return { r, total, perDay };
+});
+hbar(document.getElementById("c1"),
+  rel.map(x => ({
+    label: x.r.tag, value: x.perDay,
+    tip: [rate(x.perDay) + " per day", x.r.tag + ", published " + x.r.published,
+          fmt(x.total) + " total in " + Math.round(x.r.days) + " days"]
+  })),
+  { labelW: 90, aria: "Download rate/day by release", tick: tickLabel,
+    val: rate, });
+table(document.getElementById("t1"), ["Release", "Published", "Days", "Total", "Per day"],
+  rel.map(x => [x.r.tag, x.r.published, String(Math.round(x.r.days)), fmt(x.total), rate(x.perDay)]));
+
+// chart 2: newest release by asset
+const latest = DATA.releases[0];
+document.getElementById("h2b").textContent = latest.tag + " downloads by file";
+const assets = latest.assets.slice().sort((a, b) => b.count - a.count);
+const proj = DATA.repo.split("/")[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const short = n => n.replace(new RegExp("^" + proj + "[-_]?"), "").replace(latest.tag, "")
+  .replace(latest.tag.replace(/^v/, ""), "").replace(/\.d\.(zip|tar\.gz)$/, "")
+  .replace(/__+/g, "_").replace(/^[-_]+|[-_]+$/g, "") || n;
+hbar(document.getElementById("c2"),
+  assets.map(a => ({ label: short(a.name), value: a.count, tip: [fmt(a.count) + " downloads", a.name] })),
+  { labelW: 170, aria: "Downloads by file for " + latest.tag, tick: tickLabel, val: v => fmt(v) });
+table(document.getElementById("t2"), ["File", "Downloads"], assets.map(a => [a.name, fmt(a.count)]));
+}
+
+// ---- static mode: the page itself asks GitHub for the releases ----
+const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
+const validName = n => NAME_RE.test(n) && n.replace(/\./g, "") !== "";
+
+async function fetchReleases(u, p) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    let r;
+    try {
+      r = await fetch("https://api.github.com/repos/" + encodeURIComponent(u) + "/" + encodeURIComponent(p) +
+        "/releases?per_page=100&page=" + page, { headers: { Accept: "application/vnd.github+json" } });
+    } catch (e) {
+      throw new Error("Cannot reach api.github.com. Check your connection.");
+    }
+    if (r.status === 404) throw new Error("Project " + u + "/" + p + " not found");
+    if (r.status === 403 || r.status === 429)
+      throw new Error("github API rate limit reached (60 requests an hour per IP address). Try again later.");
+    if (!r.ok) throw new Error("github API error: HTTP " + r.status);
+    const rels = await r.json();
+    all.push(...rels);
+    if (rels.length < 100) break;
+  }
+  return all.filter(r => r.published_at);
+}
+
+async function startStatic() {
+  const f = document.getElementById("serveform");
+  const content = document.getElementById("content");
+  const err = document.getElementById("err");
+  f.hidden = false;
+  f.setAttribute("action", "");
+  document.getElementById("title").textContent = "github release download counts";
+  content.hidden = true;
+
+  const q = new URLSearchParams(location.search);
+  let u = (q.get("user") || "").trim(), p = (q.get("project") || "").trim();
+  if (!u && !p && BOOT.repo) [u, p] = BOOT.repo.split("/");
+  f.elements["user"].value = u;
+  f.elements["project"].value = p;
+  if (!u && !p) {
+    document.getElementById("intro").hidden = false;
+    document.getElementById("foot").hidden = false;
+    document.getElementById("gen").textContent = "";
+    return;
+  }
+  if (!validName(u) || !validName(p)) {
+    err.textContent = "Enter a github user and a repo name (letters, digits, '.', '_' and '-').";
+    err.hidden = false;
+    return;
+  }
+  document.getElementById("gen").textContent = "Loading...";
+  try {
+    const rels = await fetchReleases(u, p);
+    if (rels.length === 0) throw new Error("No releases found for this project");
+    const now = Date.now();
+    render({
+      repo: u + "/" + p, serve: true,
+      generated: new Date(now).toISOString().slice(0, 16).replace("T", " ") + " UTC",
+      releases: rels.map(r => ({
+        tag: r.tag_name, published: r.published_at.slice(0, 10),
+        days: Math.max((now - Date.parse(r.published_at)) / 86400000, 0.01),
+        assets: (r.assets || []).map(a => ({ name: a.name, count: a.download_count }))
+      })),
+      intervals: []
+    });
+    content.hidden = false;
+  } catch (e) {
+    document.getElementById("gen").textContent = "";
+    err.textContent = e.message;
+    err.hidden = false;
+  }
+}
+
+if (BOOT.static) startStatic(); else render(BOOT);
+</script>
+</body>
+</html>
