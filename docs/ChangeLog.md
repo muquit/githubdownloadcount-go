@@ -6,6 +6,7 @@
 * Add `-serve`: web server that asks for a user and project.
 * Add `-static`: write a static page that can be hosted on gitHub Pages,
 locally loaded or served by any web server.
+* Live demo of the static page: @DEMO@
 
 (Dec-12-2026)
 

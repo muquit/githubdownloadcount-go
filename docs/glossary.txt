@@ -7,3 +7,4 @@ RELEASES      [releases](https://github.com/muquit/githubdownloadcount-go/releas
 CLAUDE_CODE   [Claude Code](https://claude.com/claude-code)
 CHANGELOG     [ChangeLog.md](ChangeLog.md)
 EXAMPLES      [examples.md](examples.md)
+DEMO          [https://muquit.github.io/githubdownloadcount-go/](https://muquit.github.io/githubdownloadcount-go/)
